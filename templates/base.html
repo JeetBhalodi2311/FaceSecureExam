@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Online Exam System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="navbar-brand" style="display: flex; align-items: center; gap: 10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" height="40" width="40" viewBox="0 0 24 24" fill="#1e40af">
+                <path
+                    d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+            </svg>
+            <Exam style="color: #1e40af; margin-left: 10px;">FaceSecure</span><span style="color: black;"> Exam</span>
+                <!-- <span><span style="color: #1e40af;">FaceSecure</span> Exam</span> -->
+        </a>
+        <div style="display: flex; align-items: center; gap: 1.5rem;">
+            {% if session.get('user_id') %}
+            <div class="user-profile-nav">
+                <div class="avatar-circle">
+                    {{ session.get('full_name', 'U')[0] | upper }}
+                </div>
+                <div class="user-info-text">
+                    <span class="user-name-nav">{{ session.get('full_name') }}</span>
+                    <span class="user-role-nav">{{ session.get('role', 'Student') | capitalize }}</span>
+                </div>
+            </div>
+            <a href="javascript:void(0)" onclick="confirmLogout()" class="btn"
+                style="color: var(--error); font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1rem; border: 1px solid #fee2e2; border-radius: 8px; background: #fff5f5; transition: all 0.2s;">Logout</a>
+            {% else %}
+            <a href="/" class="btn" style="color: var(--text-muted);">Login</a>
+            <a href="/register_page" class="btn btn-primary"
+                style="padding: 0.6rem 1.2rem; font-size: 0.9rem;">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container" style="margin-bottom: 0; padding-top: 1rem;">
+        {% for category, message in messages %}
+        <div class="card {{ 'status-error' if category == 'error' else 'status-success' }}"
+            style="margin-bottom: 1rem;">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <!-- Scripts -->
+    {% block scripts %}{% endblock %}
+    <!-- Global Custom Modal -->
+    <div id="globalModal" class="custom-modal-overlay">
+        <div class="custom-modal-box">
+            <div id="modalIcon" class="custom-modal-icon"></div>
+            <h3 id="modalTitle" class="custom-modal-title"></h3>
+            <p id="modalMessage" class="custom-modal-message"></p>
+            <div id="modalActions" class="custom-modal-actions">
+                <button id="modalBtn" class="custom-modal-btn">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout Confirmation Modal -->
+    <div id="logoutModal" class="custom-modal-overlay">
+        <div class="custom-modal-box" style="max-width: 350px;">
+            <div class="custom-modal-icon">🚪</div>
+            <h3 class="custom-modal-title">Confirm Logout</h3>
+            <p class="custom-modal-message">Are you sure you want to log out of your account?</p>
+            <div style="display: flex; gap: 1rem; margin-top: 2rem; width: 100%;">
+                <button onclick="closeLogoutModal()" class="btn"
+                    style="flex: 1; background: #f1f5f9; color: #475569; font-weight: 700;">Cancel</button>
+                <a href="/logout" class="btn btn-primary"
+                    style="flex: 1; background: var(--error); color: white; text-align: center; font-weight: 700;">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global helper to show custom modal
+        // type: 'success' | 'error' | 'info'
+        window.showCustomAlert = function (title, message, type = 'info', redirectUrl = null) {
+            const modal = document.getElementById('globalModal');
+            const icon = document.getElementById('modalIcon');
+            const titleEl = document.getElementById('modalTitle');
+            const msgEl = document.getElementById('modalMessage');
+            const btn = document.getElementById('modalBtn');
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+
+            // Icon & Color
+            if (type === 'success') {
+                icon.innerHTML = '🎉';
+                btn.classList.remove('error-btn');
+            } else if (type === 'error') {
+                icon.innerHTML = '⚠️';
+                btn.classList.add('error-btn');
+            } else {
+                icon.innerHTML = 'ℹ️';
+                btn.classList.remove('error-btn');
+            }
+
+            // Show
+            modal.classList.add('active');
+
+            // Handle button click
+            btn.onclick = function () {
+                modal.classList.remove('active');
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                }
+            };
+        };
+
+        // Logout Confirmation Logic
+        window.confirmLogout = function () {
+            document.getElementById('logoutModal').classList.add('active');
+        };
+
+        window.closeLogoutModal = function () {
+            document.getElementById('logoutModal').classList.remove('active');
+        };
+    </script>
+</body>
+
+</html>

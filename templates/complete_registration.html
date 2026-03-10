@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Setup - FaceSecure Exam</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-card" style="width: 500px;">
+            <div class="brand-logo">
+                <span style="color: #2563eb; margin-right: 10px;">Complete</span> Registration
+            </div>
+
+            <div class="text-center mb-4" style="color: white;">
+                <p>Welcome, <strong>{{ session.get('google_setup_user', {}).get('name') }}</strong>!</p>
+                <p class="small text-muted">Please register your face to finish setting up your account.</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Face Capture</label>
+                <div class="video-container" style="height: 250px; background: #000; margin-bottom: 1rem;">
+                    <video id="video" autoplay playsinline
+                        style="width: 100%; height: 100%; object-fit: cover;"></video>
+                </div>
+                <canvas id="canvas" style="display:none;"></canvas>
+
+                <button id="captureBtn" class="btn btn-login" style="width: 100%;">Capture</button>
+            </div>
+
+            <div style="margin-top: 1rem; text-align: center;">
+                <p><a href="/logout" style="color: #ef4444; text-decoration: none;">Cancel</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Complete Registration Page -->
+    <div id="globalModal" class="custom-modal-overlay">
+        <div class="custom-modal-box">
+            <div id="modalIcon" class="custom-modal-icon"></div>
+            <h3 id="modalTitle" class="custom-modal-title"></h3>
+            <p id="modalMessage" class="custom-modal-message"></p>
+            <button id="modalBtn" class="custom-modal-btn">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // Copy of showCustomAlert from base.html
+        window.showCustomAlert = function (title, message, type = 'info', redirectUrl = null) {
+            const modal = document.getElementById('globalModal');
+            const icon = document.getElementById('modalIcon');
+            const titleEl = document.getElementById('modalTitle');
+            const msgEl = document.getElementById('modalMessage');
+            const btn = document.getElementById('modalBtn');
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+
+            // Icon & Color
+            if (type === 'success') {
+                icon.innerHTML = '🎉';
+                btn.classList.remove('error-btn');
+            } else if (type === 'error') {
+                icon.innerHTML = '⚠️';
+                btn.classList.add('error-btn');
+            } else {
+                icon.innerHTML = 'ℹ️';
+                btn.classList.remove('error-btn');
+            }
+
+            // Show
+            modal.classList.add('active');
+
+            // Handle button click
+            btn.onclick = function () {
+                modal.classList.remove('active');
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                }
+            };
+
+            // Auto redirect fallback after 2 seconds for success
+            if (type === 'success' && redirectUrl) {
+                setTimeout(() => {
+                    window.location.href = redirectUrl;
+                }, 2000);
+            }
+        };
+
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const captureBtn = document.getElementById('captureBtn');
+
+        // Access Webcam
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                console.error("Error accessing webcam: ", err);
+                alert("Could not access camera. Please allow camera permissions.");
+            });
+
+        captureBtn.addEventListener('click', () => {
+            captureBtn.textContent = "Processing...";
+            captureBtn.disabled = true;
+
+            // Draw video frame to canvas (Downscale for performance)
+            const width = 640;
+            const height = 480;
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+
+            // Get Data URL
+            const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+
+            // Send to backend
+            fetch('/finish_google_signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    image: dataURL
+                })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showCustomAlert("Success!", "Your account is ready! Redirecting...", "success", "/dashboard");
+                    } else {
+                        showCustomAlert("Setup Failed", data.error, "error");
+                        captureBtn.textContent = "Capture & Complete Setup";
+                        captureBtn.disabled = false;
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    showCustomAlert("Error", "An unexpected error occurred.", "error");
+                    captureBtn.textContent = "Capture & Complete Setup";
+                    captureBtn.disabled = false;
+                });
+        });
+    </script>
+</body>
+
+</html>

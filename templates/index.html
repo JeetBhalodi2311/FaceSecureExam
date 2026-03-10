@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FaceSecure Exam</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="brand-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" height="50" width="50" viewBox="0 0 24 24" fill="#1e40af">
+                    <path
+                        d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+                </svg>
+                <!-- <span style="color: #1e40af; margin-left: 10px;">FaceSecure</span> Exam -->
+                <span><span style="color: #1e40af;">FaceSecure</span> Exam</span>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="card {{ 'status-error' if category == 'error' else 'status-success' }}"
+                style="padding: 1rem; margin-bottom: 1rem; box-shadow: none; border: 1px solid currentColor;">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form action="/login" method="POST">
+                <div class="role-selector">
+                    <label><input type="radio" name="role" value="admin"> Admin</label>
+                    <label><input type="radio" name="role" value="student" checked> Student</label>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username" class="form-input" placeholder="Enter username" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="password" class="form-input" placeholder="••••••••">
+                </div>
+
+                <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                    <label style="font-size: 0.9rem; color: #64748b; cursor: pointer;">
+                        <input type="checkbox" id="showPasswordCheck"> Show Password
+                    </label>
+                </div>
+
+                <script>
+                    document.getElementById('showPasswordCheck').addEventListener('change', function () {
+                        const passwordInput = document.querySelector('input[name="password"]');
+                        passwordInput.type = this.checked ? 'text' : 'password';
+                    });
+                </script>
+
+                <div class="login-btn-group">
+                    <button type="submit" class="btn btn-login">Login</button>
+                    <a href="#" class="btn-forgot">Forgot?</a>
+                </div>
+            </form>
+
+            <a href="/login/google" style="text-decoration: none;">
+                <div class="google-signin">
+                    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                    Sign in with Google
+                </div>
+            </a>
+
+            <div style="margin-top: 1.5rem; text-align: center;">
+                <p style="color: #64748b;">New here? <a href="/register_page"
+                        style="color: #1e40af; font-weight: 700; text-decoration: none;">Register Face ID</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

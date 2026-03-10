@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Registration - FaceSecure{% endblock %}
+
+{% block content %}
+<div class="auth-container" style="max-width: 500px; margin: 4rem auto;">
+    <div class="card">
+        <h2 style="text-align: center; margin-bottom: 2rem; color: #1e293b;">Admin Registration</h2>
+
+        <div class="video-container" style="margin-bottom: 1.5rem;">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas" style="display:none;"></canvas>
+        </div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="fullName" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+                <label style="color: #dc2626;">Secret Code</label>
+                <input type="password" id="secretCode" class="form-control" placeholder="Enter Admin Secret" required>
+            </div>
+
+            <div id="statusMsg" style="margin: 1rem 0; text-align: center; font-weight: 600;"></div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Register Admin</button>
+        </form>
+
+        <div style="text-align: center; margin-top: 1rem;">
+            <a href="/" style="color: #64748b; text-decoration: none;">Back to Home</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const form = document.getElementById('registerForm');
+    const statusMsg = document.getElementById('statusMsg');
+
+    // Start Camera
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => video.srcObject = stream)
+        .catch(err => console.error("Camera error:", err));
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        statusMsg.textContent = "Processing...";
+        statusMsg.style.color = "blue";
+
+        // Capture Face
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const image = canvas.toDataURL('image/jpeg');
+
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+            full_name: document.getElementById('fullName').value,
+            secret_code: document.getElementById('secretCode').value,
+            image: image
+        };
+
+        try {
+            const response = await fetch('/admin/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                statusMsg.textContent = "Admin Registered Successfully! Redirecting...";
+                statusMsg.style.color = "green";
+                setTimeout(() => window.location.href = "/", 1500);
+            } else {
+                statusMsg.textContent = "Error: " + result.error;
+                statusMsg.style.color = "red";
+            }
+        } catch (err) {
+            statusMsg.textContent = "Server Error";
+            statusMsg.style.color = "red";
+        }
+    });
+</script>
+{% endblock %}

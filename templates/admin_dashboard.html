@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - FaceSecure{% endblock %}
+
+{% block content %}
+<style>
+    /* Fix whole page layout */
+    body {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .admin-layout {
+        display: flex;
+        flex: 1;
+        background: #f8fafc;
+        overflow: hidden;
+        /* Remove fixed height to let flex handle it */
+    }
+
+    .sidebar {
+        width: 280px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border-right: 1px solid var(--border-color);
+        padding: 2rem 1rem;
+        display: flex;
+        flex-direction: column;
+        box-shadow: var(--shadow-sm);
+        height: 100%;
+        overflow-y: auto;
+    }
+
+    .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        color: #64748b;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .nav-item:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+    }
+
+    .nav-item.active {
+        background: var(--gradient-blue);
+        color: white;
+        box-shadow: var(--shadow-blue);
+    }
+
+    .main-content {
+        flex: 1;
+        padding: 2rem;
+        background: #f8fafc;
+        min-width: 0;
+        height: 100%;
+        overflow-y: auto;
+    }
+
+    .admin-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .data-table th {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #475569;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+    }
+
+    .btn-delete {
+        background: #fee2e2;
+        color: #991b1b;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .btn-delete:hover {
+        background: #fecaca;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .status-pass {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-fail {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .admin-section {
+        display: none;
+    }
+
+    .admin-section.active {
+        display: block;
+    }
+
+    /* Filter Styles */
+    .filter-group {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .filter-input {
+        background-color: white;
+        border: 2px solid #3b82f6;
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        color: #3b82f6;
+        font-family: inherit;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.2s;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        outline: none;
+        cursor: pointer;
+    }
+
+    .filter-input:hover {
+        background-color: #eff6ff;
+        border-color: #2563eb;
+        color: #2563eb;
+    }
+
+    .filter-input:focus {
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        border-color: #2563eb;
+    }
+
+    select.filter-input {
+        padding-right: 2.5rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%233b82f6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 0.75rem center;
+        background-repeat: no-repeat;
+        background-size: 1.25em 1.25em;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    select.filter-input:hover {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%232563eb' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    }
+
+    /* Date input tweaks */
+    input[type="date"].filter-input {
+        color-scheme: light;
+        /* Ensure calendar icon is dark/standard to contrast with white bg */
+    }
+</style>
+
+<div class="admin-layout">
+    <div class="sidebar">
+
+        <nav class="sidebar-nav">
+            <div class="nav-item active" onclick="showSection('users', this)">
+                <span>👥</span> Registered Users
+            </div>
+            <div class="nav-item" onclick="showSection('results', this)">
+                <span>📊</span> Exam Results
+            </div>
+            <div class="nav-item" onclick="showSection('subjects', this)">
+                <span>📚</span> Subject Management
+            </div>
+            <div class="nav-item" onclick="showSection('questions', this)">
+                <span>❓</span> Question Bank
+            </div>
+            <hr style="border: 0; border-top: 3px solid #e2e8f0; margin: 1rem 0;">
+            <!-- <a href="javascript:void(0)" onclick="confirmLogout()" class="nav-item"
+                style="color: #ef4444; text-decoration: none;">
+                <span>🚪</span> Logout
+            </a> -->
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="admin-header">
+            <div>
+                <h1 id="currentSectionTitle" style="margin: 0; color: #1e293b;">Registered Users</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <!-- <div style="text-align: right;">
+                    <div style="font-weight: 600;">{{ session.get('full_name') }}</div>
+                    <div style="font-size: 0.85rem; color: #64748b;">Administrator</div>
+                </div> -->
+            </div>
+        </div>
+
+        <!-- Users Section -->
+        <div id="usersSection" class="admin-section active">
+            <div class="section-title">
+                <span>👥</span> Registered Users
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ user['full_name'] }}</td>
+                        <td>{{ user['username'] }}</td>
+                        <td>
+                            <span
+                                style="background: {{ '#dbeafe' if user['role'] == 'admin' else '#f1f5f9' }}; color: {{ '#1e40af' if user['role'] == 'admin' else '#475569' }}; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase;">
+                                {{ user['role'] }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if user['id'] != session['user_id'] %}
+                            <button class="btn-delete" onclick="deleteUser({{ user['id'] }})">Delete</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="admin-section">
+            <div class="section-title" style="justify-content: space-between;">
+                <div><span>📊</span> Recent Exam Results</div>
+                <div class="filter-group">
+                    <input type="date" id="resultDateFilter" class="filter-input" style="width: auto;"
+                        onchange="filterResults()">
+                    <select id="resultSubjectFilter" class="filter-input" style="width: 180px;"
+                        onchange="filterResults()">
+                        <option value="All">All Subjects</option>
+                        {% for subject in subjects %}
+                        <option value="{{ subject['name'] }}">{{ subject['name'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <table class="data-table" id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Subject</th>
+                        <th>Student</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for result in results %}
+                    <tr data-date="{{ result['timestamp'].split(' ')[0] }}">
+                        <td>{{ result['timestamp'] | format_date }}</td>
+                        <td style="font-weight: 600; color: #3b82f6;">{{ result['subject'] }}</td>
+                        <td>
+                            <div style="font-weight: 600;">{{ result['full_name'] }}</div>
+                            <div style="font-size: 0.8rem; color: #64748b;">{{ result['username'] }}</div>
+                        </td>
+                        <td style="font-weight: 700;">
+                            {{ result['score'] }}/{{ result['total_questions'] }}
+                            <span style="font-size: 0.8rem; color: #3b82f6; margin-left: 0.5rem;">({{ result['grade']
+                                }})</span>
+                        </td>
+                        <td>
+                            <span
+                                class="status-badge {{ 'status-pass' if result['pass_fail'] == 'Pass' else 'status-fail' }}">
+                                {{ result['pass_fail'] }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Subject Management Section -->
+        <div id="subjectsSection" class="admin-section">
+            <div class="section-title" style="justify-content: space-between;">
+                <div><span>📚</span> Subject Management</div>
+                <button class="btn" onclick="document.getElementById('addSubjectModal').style.display='flex'"
+                    style="background: #10b981; color: white; font-size: 0.9rem;">+ Add Subject</button>
+            </div>
+            <table class="data-table">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Subject Name</th>
+                            <th style="width: 200px;">Default Qs</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subject in subjects %}
+                        <tr>
+                            <td style="font-weight: 600;">{{ subject['name'] }}</td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <input type="number" id="count-{{ subject['id'] }}"
+                                        value="{{ subject['question_count'] }}"
+                                        style="width: 70px; padding: 0.25rem 0.5rem; border: 1px solid #e2e8f0; border-radius: 6px;"
+                                        min="1">
+                                    <button class="btn" onclick="updateSubjectCount({{ subject['id'] }})"
+                                        style="background: #3b82f6; color: white; padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.8rem;">💾</button>
+                                </div>
+                            </td>
+                            <td>
+                                <button class="btn-delete" onclick="deleteSubject({{ subject['id'] }})">Delete</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+        </div>
+
+        <!-- Question Bank Section -->
+        <div id="questionsSection" class="admin-section">
+            <div class="section-title" style="justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <span>❓</span> Question Bank
+                    <div class="filter-group">
+                        <select id="questionSubjectFilter" class="filter-input" style="width: 180px;"
+                            onchange="filterQuestions()">
+                            <option value="All">All Subjects</option>
+                            {% for subject in subjects %}
+                            <option value="{{ subject['name'] }}">{{ subject['name'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button class="btn" onclick="document.getElementById('addQuestionModal').style.display='flex'"
+                    style="background: #3b82f6; color: white; font-size: 0.9rem;">+ Add Question</button>
+            </div>
+            <table class="data-table" id="questionsTable">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Question</th>
+                        <th>Correct Answer</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for q in questions %}
+                    <tr>
+                        <td style="font-weight: 600; color: #3b82f6;">{{ q['subject'] }}</td>
+                        <td>{{ q['question_text'] }}</td>
+                        <td style="font-weight: 600; color: #16a34a;">{{ q['correct_answer']|upper }}</td>
+                        <td>
+                            <button class="btn" onclick="openEditModal({{ q['id'] }})"
+                                style="background: #e2e8f0; color: #334155; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; margin-right: 0.5rem;">Edit</button>
+                            <button class="btn-delete" onclick="deleteQuestion({{ q['id'] }})">Delete</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modals (Add/Edit Question, Add Subject) -->
+<div id="addQuestionModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div class="card" style="width: 500px; background: white; padding: 2rem; border-radius: 12px;">
+        <h3 style="margin-top: 0;">Add New Question</h3>
+        <form id="addQuestionForm">
+            <div class="form-group">
+                <label>Subject</label>
+                <select name="subject" class="form-control" required>
+                    {% for subject in subjects %}
+                    <option value="{{ subject['name'] }}">{{ subject['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Question Text</label>
+                <textarea name="question" class="form-control" required></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label>Option A</label>
+                    <input type="text" name="option_a" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Option B</label>
+                    <input type="text" name="option_b" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Option C</label>
+                    <input type="text" name="option_c" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Option D</label>
+                    <input type="text" name="option_d" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Correct Option</label>
+                <select name="correct" class="form-control" required>
+                    <option value="a">Option A</option>
+                    <option value="b">Option B</option>
+                    <option value="c">Option C</option>
+                    <option value="d">Option D</option>
+                </select>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Add Question</button>
+                <button type="button" class="btn"
+                    onclick="document.getElementById('addQuestionModal').style.display='none'"
+                    style="background: #e2e8f0; color: #475569;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="editQuestionModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div class="card" style="width: 500px; background: white; padding: 2rem; border-radius: 12px;">
+        <h3 style="margin-top: 0;">Edit Question</h3>
+        <form id="editQuestionForm">
+            <input type="hidden" name="q_id" id="edit_q_id">
+            <div class="form-group">
+                <label>Subject</label>
+                <select name="subject" id="edit_subject" class="form-control" required>
+                    {% for subject in subjects %}
+                    <option value="{{ subject['name'] }}">{{ subject['name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Question Text</label>
+                <textarea name="question" id="edit_question_text" class="form-control" required></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label>Option A</label>
+                    <input type="text" name="option_a" id="edit_option_a" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Option B</label>
+                    <input type="text" name="option_b" id="edit_option_b" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Option C</label>
+                    <input type="text" name="option_c" id="edit_option_c" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Option D</label>
+                    <input type="text" name="option_d" id="edit_option_d" class="form-control" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Correct Option</label>
+                <select name="correct" id="edit_correct_answer" class="form-control" required>
+                    <option value="a">Option A</option>
+                    <option value="b">Option B</option>
+                    <option value="c">Option C</option>
+                    <option value="d">Option D</option>
+                </select>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1; background: #3b82f6;">Save
+                    Changes</button>
+                <button type="button" class="btn"
+                    onclick="document.getElementById('editQuestionModal').style.display='none'"
+                    style="background: #e2e8f0; color: #475569;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="addSubjectModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div class="card" style="width: 400px; background: white; padding: 2rem; border-radius: 12px;">
+        <h3 style="margin-top: 0;">Add New Subject</h3>
+        <form id="addSubjectForm">
+            <div class="form-group">
+                <label>Subject Name</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Physics" required>
+            </div>
+            <div class="form-group">
+                <label>Questions per Exam</label>
+                <input type="number" name="count" class="form-control" value="5" min="1" required>
+            </div>
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1; background: #10b981;">Add Subject</button>
+                <button type="button" class="btn"
+                    onclick="document.getElementById('addSubjectModal').style.display='none'"
+                    style="background: #e2e8f0; color: #475569;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showSection(sectionId, element) {
+        // Hide all sections
+        document.querySelectorAll('.admin-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        // Show selected section
+        document.getElementById(sectionId + 'Section').classList.add('active');
+
+        // Update sidebar active state
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        element.classList.add('active');
+
+        // Update header title
+        const titles = {
+            'users': 'Registered Users',
+            'results': 'Exam Results',
+            'subjects': 'Subject Management',
+            'questions': 'Question Bank'
+        };
+        document.getElementById('currentSectionTitle').textContent = titles[sectionId];
+    }
+
+    function deleteUser(userId) {
+        if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+            fetch(`/admin/delete_user/${userId}`, {
+                method: 'POST'
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error deleting user: ' + data.error);
+                    }
+                });
+        }
+    }
+
+    function deleteQuestion(qId) {
+        if (confirm('Delete this question?')) {
+            fetch(`/admin/delete_question/${qId}`, {
+                method: 'POST'
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+    }
+
+    document.getElementById('addQuestionForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const data = {
+            subject: formData.get('subject'),
+            question: formData.get('question'),
+            option_a: formData.get('option_a'),
+            option_b: formData.get('option_b'),
+            option_c: formData.get('option_c'),
+            option_d: formData.get('option_d'),
+            correct: formData.get('correct')
+        };
+
+        const res = await fetch('/admin/add_question', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + result.error);
+        }
+    });
+
+    const questionsData = {{ questions| tojson | safe }};
+
+    function openEditModal(qId) {
+        const q = questionsData.find(item => item.id === qId);
+        if (!q) return;
+
+        document.getElementById('edit_q_id').value = q.id;
+        document.getElementById('edit_subject').value = q.subject || 'Python';
+        document.getElementById('edit_question_text').value = q.question_text;
+        document.getElementById('edit_option_a').value = q.option_a;
+        document.getElementById('edit_option_b').value = q.option_b;
+        document.getElementById('edit_option_c').value = q.option_c;
+        document.getElementById('edit_option_d').value = q.option_d;
+        document.getElementById('edit_correct_answer').value = q.correct_answer;
+
+        document.getElementById('editQuestionModal').style.display = 'flex';
+    }
+
+    document.getElementById('editQuestionForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const q_id = formData.get('q_id');
+        const data = {
+            subject: formData.get('subject'),
+            question: formData.get('question'),
+            option_a: formData.get('option_a'),
+            option_b: formData.get('option_b'),
+            option_c: formData.get('option_c'),
+            option_d: formData.get('option_d'),
+            correct: formData.get('correct')
+        };
+
+        const res = await fetch(`/admin/edit_question/${q_id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + result.error);
+        }
+    });
+
+    document.getElementById('addSubjectForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const data = {
+            name: formData.get('name'),
+            count: formData.get('count')
+        };
+
+        const res = await fetch('/admin/add_subject', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + result.error);
+        }
+    });
+
+    function updateSubjectCount(id) {
+        const count = document.getElementById(`count-${id}`).value;
+        fetch('/admin/update_subject_count', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id, count: count })
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Question count updated successfully!');
+                } else {
+                    alert('Error updating count: ' + data.error);
+                }
+            });
+    }
+
+    function deleteSubject(sId) {
+        if (confirm('Delete this subject? This will NOT delete questions in this subject, but they will be harder to manage.')) {
+            fetch(`/admin/delete_subject/${sId}`, {
+                method: 'POST'
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+    }
+
+    function filterResults() {
+        const subjectFilter = document.getElementById('resultSubjectFilter').value;
+        const dateFilter = document.getElementById('resultDateFilter').value;
+        const rows = document.querySelectorAll('#resultsTable tbody tr');
+
+        rows.forEach(row => {
+            const subject = row.cells[1].textContent.trim();
+            const date = row.getAttribute('data-date'); // YYYY-MM-DD from server timestamp
+
+            let showRow = true;
+
+            // Subject Filter
+            if (subjectFilter !== 'All' && subject !== subjectFilter) {
+                showRow = false;
+            }
+
+            // Date Filter
+            if (dateFilter && date !== dateFilter) {
+                showRow = false;
+            }
+
+            if (showRow) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    function filterQuestions() {
+        const filter = document.getElementById('questionSubjectFilter').value;
+        const rows = document.querySelectorAll('#questionsTable tbody tr');
+        rows.forEach(row => {
+            const subject = row.cells[0].textContent.trim();
+            if (filter === 'All' || subject === filter) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

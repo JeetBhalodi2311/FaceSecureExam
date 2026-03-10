@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .result-card {
+        text-align: center;
+        margin-top: 4rem;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .result-header {
+        color: var(--success);
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-box {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: #6b7280;
+        text-transform: uppercase;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .grade-value {
+        color: #1e40af;
+        background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .status-badge {
+        font-size: 1.25rem;
+        font-weight: 600;
+        padding: 0.5rem 1.5rem;
+        border-radius: 9999px;
+        display: inline-block;
+    }
+
+    .status-pass {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-fail {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+</style>
+
+<div class="container">
+    <div class="card result-card">
+        <h1 class="result-header">Test Submitted</h1>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Score</div>
+                <div class="stat-value">{{ request.args.get('score') }}/{{ request.args.get('total') }}</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Grade</div>
+                <div class="stat-value grade-value">{{ request.args.get('grade') }}</div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 2rem;">
+            {% if request.args.get('pass') == 'Pass' %}
+            <span class="status-badge status-pass">Status: Pass</span>
+            {% else %}
+            <span class="status-badge status-fail">Status: Fail</span>
+            {% endif %}
+        </div>
+        <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center;">
+            <a href="/" class="btn btn-primary">Back to Home</a>
+            {% if request.args.get('pass') == 'Pass' %}
+            <!-- We need result_id for certificate. Since we don't have it in URL params easily without DB query, 
+                 we will direct them to dashboard where they can download it from history, 
+                 OR we can fetch the latest result ID for this user via a new API. 
+                 For now, let's just link to dashboard with a hint. 
+                 Actually, let's update submit_test to return result_id and pass it here. -->
+            <!-- Assuming we update submit_test to pass result_id -->
+            {% if request.args.get('id') %}
+            <a href="/download_certificate/{{ request.args.get('id') }}" class="btn"
+                style="background: #eab308; color: white;">Download Certificate</a>
+            {% else %}
+            <a href="/dashboard" class="btn" style="background: #eab308; color: white;">Go to Dashboard for
+                Certificate</a>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

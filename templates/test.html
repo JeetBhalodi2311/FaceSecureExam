@@ -1,0 +1,582 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .exam-container {
+        display: flex;
+        height: calc(100vh - 80px);
+        /* Adjust based on navbar height */
+        overflow: hidden;
+    }
+
+    /* Left Side - Timer & Status */
+    .exam-sidebar {
+        width: 300px;
+        background: #f8f9fa;
+        border-right: 1px solid #e9ecef;
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .timer-card {
+        background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 10px 15px -3px rgba(30, 64, 175, 0.2), 0 4px 6px -2px rgba(30, 64, 175, 0.1);
+        text-align: center;
+        width: 100%;
+        margin-bottom: 2rem;
+        border: none;
+    }
+
+    .timer-label {
+        font-size: 0.875rem;
+        color: rgba(255, 255, 255, 0.9);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+
+    .timer-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: white;
+        font-family: monospace;
+    }
+
+    .question-navigator {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        width: 100%;
+    }
+
+    .nav-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid #d1d5db;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .nav-btn.active {
+        background: #1e40af;
+        color: white;
+        border-color: #1e40af;
+        box-shadow: 0 4px 6px rgba(30, 64, 175, 0.3);
+    }
+
+    .nav-btn.answered {
+        background: #10b981;
+        color: white;
+        border-color: #10b981;
+    }
+
+    /* Right Side - Question Area */
+    .exam-main {
+        flex: 1;
+        padding: 3rem;
+        overflow-y: auto;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .question-box {
+        max-width: 800px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    .question-header {
+        margin-bottom: 2rem;
+    }
+
+    .question-number {
+        font-size: 0.875rem;
+        color: var(--primary-color);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0;
+        display: block;
+        text-align: left;
+    }
+
+    .question-text {
+        font-size: 1.5rem;
+        color: var(--text-color);
+        font-weight: 700;
+        line-height: 1.4;
+        margin-top: 0.25rem;
+        text-align: left;
+    }
+
+    .options-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-bottom: 3rem;
+        margin-top: 2rem;
+    }
+
+    .option-card {
+        display: flex;
+        align-items: center;
+        padding: 1.5rem 1.75rem;
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .option-card::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 4px;
+        background: transparent;
+        transition: all 0.3s ease;
+    }
+
+    .option-card:hover {
+        border-color: var(--primary-light);
+        background: #f8fafc;
+        transform: translateX(4px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .option-card:hover::before {
+        background: var(--gradient-blue);
+    }
+
+    .option-card.selected {
+        border-color: var(--primary-color);
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        box-shadow: var(--shadow-blue);
+    }
+
+    .option-card.selected::before {
+        background: var(--gradient-blue);
+    }
+
+    .option-radio {
+        margin-right: 1.25rem;
+        width: 22px;
+        height: 22px;
+        accent-color: var(--primary-color);
+        cursor: pointer;
+    }
+
+    .option-label {
+        font-size: 1.125rem;
+        color: var(--text-color);
+        font-weight: 500;
+        cursor: pointer;
+        flex: 1;
+        line-height: 1.5;
+    }
+
+    .option-card.selected .option-label {
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+
+    .option-marker {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #f1f5f9;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-right: 1rem;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+
+    .option-card:hover .option-marker {
+        background: #e2e8f0;
+        color: var(--text-color);
+    }
+
+    .option-card.selected .option-marker {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .action-bar {
+        margin-top: auto;
+        display: flex;
+        justify-content: space-between;
+        padding-top: 2rem;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .btn-nav {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: background 0.2s;
+    }
+
+    .btn-prev {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .btn-next {
+        background: #3b82f6;
+        color: white;
+    }
+
+    .btn-submit {
+        background: #10b981;
+        color: white;
+        display: none;
+        /* Hidden by default */
+    }
+</style>
+
+<div class="exam-container">
+    <!-- Sidebar -->
+    <div class="exam-sidebar">
+        <div class="timer-card">
+            <div class="timer-label">Time Remaining</div>
+            <div class="timer-value" id="timer">10:00</div>
+        </div>
+
+        <div style="width: 100%; margin-bottom: 1rem;">
+            <div class="timer-label">Question Navigator</div>
+            <div class="question-navigator">
+                <div class="nav-btn active" onclick="showQuestion(1)">1</div>
+                <div class="nav-btn" onclick="showQuestion(2)">2</div>
+                <div class="nav-btn" onclick="showQuestion(3)">3</div>
+                <div class="nav-btn" onclick="showQuestion(4)">4</div>
+                <div class="nav-btn" onclick="showQuestion(5)">5</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="exam-main">
+        <div id="loadingMsg" style="text-align: center; margin-top: 5rem;">
+            <h2>Loading Exam...</h2>
+        </div>
+
+        <form id="quizForm" style="display: none;">
+            <!-- Questions will be injected here -->
+        </form>
+
+        <div class="action-bar" id="actionBar" style="display: none;">
+            <button class="btn-nav btn-prev" id="prevBtn" onclick="prevQuestion()" disabled>Previous</button>
+            <button class="btn-nav btn-next" id="nextBtn" onclick="nextQuestion()">Next</button>
+            <button class="btn-nav btn-submit" id="submitBtn" style="display: none;">Submit Test</button>
+        </div>
+    </div>
+</div>
+
+<!-- Verification Modal -->
+<div id="verifyModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000;">
+    <div class="card" style="width: 500px; text-align: center; background: white; padding: 2rem; border-radius: 12px;">
+        <h3>Identity Verification Required</h3>
+        <p>Please look at the camera to verify your identity before submission.</p>
+
+        <div class="video-container" style="height: 300px; margin-bottom: 1rem; background: #000;">
+            <video id="verifyVideo" autoplay playsinline style="height: 100%; width: 100%; object-fit: cover;"></video>
+        </div>
+        <canvas id="verifyCanvas" style="display:none;"></canvas>
+
+        <div id="statusMsg" style="margin-bottom: 1rem; font-weight: bold; min-height: 24px;"></div>
+
+        <button id="verifyBtn" class="btn btn-primary"
+            style="background: #10b981; border: none; padding: 10px 20px; border-radius: 6px; color: white; cursor: pointer;">Verify
+            & Submit</button>
+        <button id="cancelBtn" class="btn"
+            style="background: #e5e7eb; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin-left: 10px;">Cancel</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentQuestion = 1;
+    let totalQuestions = 0;
+    let questionsData = [];
+    let answers = {}; // Store correct answers
+    const subject = "{{ subject }}"; // Define subject variable here
+
+    // Fetch Questions on Load
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            // Fetch questions
+            const res = await fetch(`/get_questions?subject=${encodeURIComponent(subject)}`);
+            const data = await res.json();
+
+            if (data.error) {
+                document.getElementById('loadingMsg').innerHTML = `<h2 style="color: red;">${data.error}</h2>`;
+                return;
+            }
+
+            questionsData = data;
+            totalQuestions = data.length;
+
+            renderQuestions();
+            renderNavigator();
+
+            document.getElementById('loadingMsg').style.display = 'none';
+            document.getElementById('quizForm').style.display = 'block';
+            document.getElementById('actionBar').style.display = 'flex';
+
+            // Start Timer
+            startTimer();
+
+            // Update buttons state (important for 1-question exams)
+            updateButtons();
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById('loadingMsg').innerHTML = `<h2 style="color: red;">Failed to load exam. Please refresh.</h2>`;
+        }
+    });
+
+    function renderQuestions() {
+        const form = document.getElementById('quizForm');
+        form.innerHTML = '';
+
+        questionsData.forEach((q, index) => {
+            const num = index + 1;
+            answers[num] = q.correct; // Store correct answer
+
+            const html = `
+            <div class="question-box" id="q${num}" style="display: ${num === 1 ? 'block' : 'none'};">
+                <div class="question-header">
+                    <div class="question-number">QUESTION ${num} / ${totalQuestions}</div>
+                    <div class="question-text">${q.question}</div>
+                </div>
+                <div class="options-grid">
+                    <label class="option-card" onclick="selectOption(${num}, 'a')">
+                        <input type="radio" name="q${num}" value="a" class="option-radio" style="display:none;">
+                        <span class="option-marker">A</span>
+                        <span class="option-label">${q.options.a}</span>
+                    </label>
+                    <label class="option-card" onclick="selectOption(${num}, 'b')">
+                        <input type="radio" name="q${num}" value="b" class="option-radio" style="display:none;">
+                        <span class="option-marker">B</span>
+                        <span class="option-label">${q.options.b}</span>
+                    </label>
+                    <label class="option-card" onclick="selectOption(${num}, 'c')">
+                        <input type="radio" name="q${num}" value="c" class="option-radio" style="display:none;">
+                        <span class="option-marker">C</span>
+                        <span class="option-label">${q.options.c}</span>
+                    </label>
+                    <label class="option-card" onclick="selectOption(${num}, 'd')">
+                        <input type="radio" name="q${num}" value="d" class="option-radio" style="display:none;">
+                        <span class="option-marker">D</span>
+                        <span class="option-label">${q.options.d}</span>
+                    </label>
+                </div>
+            </div>
+            `;
+            form.innerHTML += html;
+        });
+    }
+
+    function renderNavigator() {
+        const nav = document.querySelector('.question-navigator');
+        nav.innerHTML = '';
+        for (let i = 1; i <= totalQuestions; i++) {
+            nav.innerHTML += `<div class="nav-btn ${i === 1 ? 'active' : ''}" onclick="showQuestion(${i})">${i}</div>`;
+        }
+    }
+
+    function showQuestion(num) {
+        // Hide all
+        document.querySelectorAll('.question-box').forEach(el => el.style.display = 'none');
+        // Show target
+        document.getElementById(`q${num}`).style.display = 'block';
+
+        // Update Nav Buttons
+        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-btn')[num - 1].classList.add('active');
+
+        currentQuestion = num;
+        updateButtons();
+    }
+
+    function nextQuestion() {
+        if (currentQuestion < totalQuestions) {
+            showQuestion(currentQuestion + 1);
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestion > 1) {
+            showQuestion(currentQuestion - 1);
+        }
+    }
+
+    function updateButtons() {
+        document.getElementById('prevBtn').disabled = currentQuestion === 1;
+
+        if (currentQuestion === totalQuestions) {
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('submitBtn').style.display = 'block';
+        } else {
+            document.getElementById('nextBtn').style.display = 'block';
+            document.getElementById('submitBtn').style.display = 'none';
+        }
+    }
+
+    function selectOption(qNum, value) {
+        // Visual Selection
+        const container = document.getElementById(`q${qNum}`);
+        container.querySelectorAll('.option-card').forEach(el => el.classList.remove('selected'));
+
+        // Find the input and check it
+        const input = container.querySelector(`input[value="${value}"]`);
+        input.checked = true;
+        input.closest('.option-card').classList.add('selected');
+
+        // Mark nav as answered
+        document.querySelectorAll('.nav-btn')[qNum - 1].classList.add('answered');
+    }
+
+    // Proctoring: Tab Switch Detection
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            alert("WARNING: Tab switching is detected! This action has been logged. Continued violations will result in exam termination.");
+            // In a real app, you might auto-submit here
+        }
+    });
+
+    // Timer Logic
+    function startTimer() {
+        let timer = 600; // 10 minutes
+        const timerEl = document.getElementById('timer');
+
+        const interval = setInterval(() => {
+            const minutes = Math.floor(timer / 60);
+            const seconds = timer % 60;
+            timerEl.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            if (timer > 0) {
+                timer--;
+            } else {
+                clearInterval(interval);
+                alert("Time's up!");
+                // Auto submit or disable
+            }
+        }, 1000);
+    }
+
+    // Submission Logic
+    const submitBtn = document.getElementById('submitBtn');
+    const verifyModal = document.getElementById('verifyModal');
+    const verifyVideo = document.getElementById('verifyVideo');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const verifyCanvas = document.getElementById('verifyCanvas');
+    const statusMsg = document.getElementById('statusMsg');
+    let stream = null;
+
+    submitBtn.addEventListener('click', () => {
+        verifyModal.style.display = 'flex';
+        statusMsg.textContent = "";
+
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(s => {
+                stream = s;
+                verifyVideo.srcObject = stream;
+            })
+            .catch(err => {
+                console.error("Camera error:", err);
+                statusMsg.textContent = "Error accessing camera.";
+                statusMsg.style.color = "red";
+            });
+    });
+
+    cancelBtn.addEventListener('click', () => {
+        verifyModal.style.display = 'none';
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+
+    verifyBtn.addEventListener('click', () => {
+        statusMsg.textContent = "Verifying...";
+        statusMsg.style.color = "blue";
+
+        // Capture
+        verifyCanvas.width = verifyVideo.videoWidth;
+        verifyCanvas.height = verifyVideo.videoHeight;
+        verifyCanvas.getContext('2d').drawImage(verifyVideo, 0, 0);
+        const dataURL = verifyCanvas.toDataURL('image/jpeg');
+
+        // Calculate Score
+        let score = 0;
+        for (let i = 1; i <= totalQuestions; i++) {
+            const selected = document.querySelector(`input[name="q${i}"]:checked`)?.value;
+            if (selected === answers[i]) {
+                score += 1;
+            }
+        }
+
+        // Send to backend
+        fetch('/submit_test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                image: dataURL,
+                score: score,
+                total_questions: totalQuestions,
+                subject: subject
+            })
+        })
+            .then(response => response.json())
+            .then(data => {
+                console.log("Server Response:", data); // Debugging
+
+                if (data.verified) {
+                    // Check if grade/pass_fail exists (Server Restart Check)
+                    if (data.grade === undefined || data.pass_fail === undefined) {
+                        alert("Server returned incomplete data! \n\nPlease RESTART your Python server (Ctrl+C and run 'python app.py' again) to apply the latest updates.");
+                        return;
+                    }
+
+                    statusMsg.textContent = "Verified! Submission Successful.";
+                    statusMsg.style.color = "green";
+                    setTimeout(() => {
+                        // Redirect with results
+                        window.location.href = `/result_page?score=${data.score}&grade=${data.grade}&pass=${data.pass_fail}&dist=${data.distance}&id=${data.result_id}&total=${totalQuestions}`;
+                    }, 1500);
+                } else {
+                    statusMsg.textContent = "Verification Failed! Identity mismatch.";
+                    statusMsg.style.color = "red";
+                }
+            })
+            .catch(err => {
+                statusMsg.textContent = "Server Error.";
+                console.error(err);
+            });
+    });
+</script>
+{% endblock %}

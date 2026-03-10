@@ -1,0 +1,649 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - FaceSecure Exam{% endblock %}
+
+{% block content %}
+<style>
+    /* Fix whole page layout */
+    body {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .admin-layout {
+        display: flex;
+        flex: 1;
+        background: #f8fafc;
+        overflow: hidden;
+        /* Remove fixed height to let flex handle it */
+    }
+
+    .sidebar {
+        width: 260px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border-right: 1px solid var(--border-color);
+        padding: 1.5rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+        box-shadow: var(--shadow-sm);
+        height: 100%;
+        overflow-y: auto;
+    }
+
+    .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.875rem 1.25rem;
+        color: #64748b;
+        text-decoration: none;
+        border-radius: 12px;
+        font-weight: 600;
+        transition: all 0.2s;
+        cursor: pointer;
+        font-size: 0.95rem;
+    }
+
+    .nav-item:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+    }
+
+    .nav-item.active {
+        background: var(--gradient-blue);
+        color: white;
+        box-shadow: var(--shadow-blue);
+    }
+
+    .main-content {
+        flex: 1;
+        padding: 2rem;
+        background: #f8fafc;
+        min-width: 0;
+        /* Prevent flex items from overflowing */
+        height: 100%;
+        overflow-y: auto;
+    }
+
+    .dashboard-section {
+        display: none;
+        animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .dashboard-section.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .profile-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        background: #3b82f6;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0 auto 1rem;
+    }
+
+    .subject-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        width: 100%;
+        padding: 0.5rem 0;
+    }
+
+    .subject-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.25rem 2rem;
+        border: 1px solid #e2e8f0;
+        transition: all 0.2s ease;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        min-width: 100%;
+    }
+
+    .subject-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: #3b82f6;
+        opacity: 0.8;
+    }
+
+    .subject-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+        border-color: #3b82f6;
+    }
+
+    .subject-card h3 {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #1e293b;
+    }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .status-pass {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-fail {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .btn-start {
+        background: #3b82f6;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+        margin-top: 1rem;
+        transition: background 0.2s;
+    }
+
+    .btn-start:hover {
+        background: #2563eb;
+    }
+</style>
+
+<div class="admin-layout">
+    <div class="sidebar">
+        <!-- <div style="margin-bottom: 2rem; padding: 0 1rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 800; color: #1e293b; margin: 0;">Student Portal</h2>
+        </div> -->
+        <nav class="sidebar-nav">
+
+            <div class="nav-item" onclick="showSection('profile', this)">
+                <span>👤</span> Profile
+            </div>
+            <div class="nav-item active" onclick="showSection('exams', this)">
+                <span>📝</span> Take Exam
+            </div>
+            <div class="nav-item" onclick="showSection('results', this)">
+                <span>📊</span> My Results
+            </div>
+            <hr style="border: 0; border-top: 3px solid #e2e8f0; margin: 1rem 0;">
+            <!-- <a href="/logout" class="nav-item" style="margin-top: auto; color: #ef4444;">
+                <span>🚪</span> Logout
+            </a> -->
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="admin-header">
+            <!-- <h1 id="currentSectionTitle" style="font-size: 1.875rem; font-weight: 800; color: #1e293b; margin: 0;">My
+                Profile</h1> -->
+            <!-- <div style="text-align: right;">
+                <div style="font-weight: 700; color: #1e293b;">{{ session.get('full_name') }}</div>
+                <div style="font-size: 0.875rem; color: #64748b;">Student</div>
+            </div> -->
+        </div>
+
+        <!-- Exams Section -->
+        <div id="examsSection" class="dashboard-section active">
+            <div style="margin-bottom: 2.5rem;">
+                <h2 style="font-size: 1.5rem; font-weight: 800; color: #1e293b; margin-bottom: 0.5rem;">Available
+                    Examinations</h2>
+                <p style="color: #64748b; font-weight: 500;">Select a subject to begin your assessment. Ensure you have
+                    a stable connection.</p>
+            </div>
+
+            <div class="subject-grid">
+                {% for subject in subjects %}
+                <div class="subject-card">
+                    <div style="display: flex; align-items: center; gap: 1.5rem; flex: 1;">
+                        <div
+                            style="font-size: 1.5rem; background: #eff6ff; padding: 0.6rem; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                            📚
+                        </div>
+                        <div>
+                            <h3 style="margin: 0; font-size: 1.15rem; color: #1e293b;">{{ subject.name }}</h3>
+                            <!-- <p style="margin: 0.25rem 0 0 0; color: #64748b; font-size: 0.85rem;">Standard Certification
+                                Exam</p> -->
+                        </div>
+                        <span
+                            style="font-size: 0.65rem; font-weight: 800; color: #3b82f6; background: #eff6ff; padding: 0.2rem 0.6rem; border-radius: 99px; text-transform: uppercase; margin-left: 1rem;">Elective</span>
+                    </div>
+                    <button onclick="startExam('{{ subject.name }}')" class="btn-start"
+                        style="background: #3b82f6; box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2); width: auto; padding: 0.75rem 1.5rem; margin-top: 0; font-size: 0.9rem;">
+                        Start Assessment
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Face Verification Modal -->
+            <div id="verifyModal" class="custom-modal-overlay">
+                <div class="custom-modal-box" style="max-width: 500px;">
+                    <div class="custom-modal-icon">👤</div>
+                    <h3 class="custom-modal-title">Identity Verification</h3>
+                    <p class="custom-modal-message">Please look at the camera to verify your identity before starting
+                        the assessment.</p>
+                    <div class="video-container"
+                        style="height: 300px; background: #000; margin-bottom: 1.5rem; border-radius: 12px; overflow: hidden;">
+                        <video id="verifyVideo" autoplay playsinline
+                            style="width: 100%; height: 100%; object-fit: cover;"></video>
+                    </div>
+                    <canvas id="verifyCanvas" style="display:none;"></canvas>
+                    <div style="display: flex; gap: 1rem; width: 100%;">
+                        <button onclick="closeVerifyModal()" class="btn"
+                            style="flex: 1; background: #f1f5f9; color: #475569; font-weight: 700;">Cancel</button>
+                        <button id="verifyBtn" onclick="captureAndVerify()" class="btn btn-primary"
+                            style="flex: 1; font-weight: 700;">Verify & Start</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Section -->
+        <div id="profileSection" class="dashboard-section">
+            <style>
+                .profile-grid {
+                    display: grid;
+                    grid-template-columns: 350px 1fr;
+                    gap: 1.5rem;
+                    align-items: stretch;
+                }
+
+                @media (max-width: 1024px) {
+                    .profile-grid {
+                        grid-template-columns: 1fr;
+                    }
+                }
+            </style>
+
+            <div class="profile-grid">
+                <!-- User Profile Card -->
+                <div class="card" style="height: 100%; margin: 0;">
+                    <div class="profile-header">
+                        <div class="profile-avatar">{{ session.get('full_name')[0] }}</div>
+                        <h2 style="margin: 0;">{{ session.get('full_name') }}</h2>
+                        <p style="color: #64748b;">{{ session.get('username') }}</p>
+                    </div>
+                    <div style="border-top: 1px solid #e2e8f0; padding-top: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                            <strong style="color: #64748b;">Role:</strong>
+                            <span style="font-weight: 600;">Student</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                            <strong style="color: #64748b;">Account Status:</strong>
+                            <span style="color: #10b981; font-weight: 600;">Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Graph -->
+                <div class="card" style="margin: 0; display: flex; flex-direction: column;">
+                    <h3
+                        style="margin-bottom: 1.5rem; color: #1e293b; font-weight: 800; display: flex; align-items: center; gap: 0.5rem;">
+                        <span>📈</span> Performance Overview
+                    </h3>
+                    <div style="flex: 1; min-height: 300px; width: 100%;">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="dashboard-section">
+
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h2 style="font-size: 1.25rem; margin: 0; color: #1e293b; font-weight: 800;">Subject-wise Performance
+                    History</h2>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <label for="subjectFilter" style="font-size: 0.85rem; color: #64748b; font-weight: 600;">Filter by
+                        Subject:</label>
+                    <select id="subjectFilter" onchange="filterHistory(this.value)"
+                        style="padding: 0.6rem 1.2rem; border-radius: 10px; border: 1px solid #e2e8f0; background: white; color: #1e293b; font-size: 0.85rem; font-weight: 700; cursor: pointer; outline: none; transition: all 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                        <option value="all">All Subjects</option>
+                        {% if subject_stats %}
+                        {% for subject in subject_stats.keys() %}
+                        <option value="{{ subject }}">{{ subject }}</option>
+                        {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+            </div>
+
+            {% if subject_stats %}
+            {% for subject, stats in subject_stats.items() %}
+            <div class="card history-card shadow-premium" data-subject="{{ subject }}"
+                style="padding: 0; overflow: hidden; margin-bottom: 2.5rem; border: none; border-left: 5px solid #3b82f6; transition: transform 0.2s;">
+                <div
+                    style="padding: 1.5rem 2rem; background: #f8fafc; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+                    <h3
+                        style="margin: 0; color: #1e293b; font-size: 1.15rem; display: flex; align-items: center; gap: 0.75rem; font-weight: 800;">
+                        <span style="background: #eff6ff; padding: 0.5rem; border-radius: 8px;">📚</span> {{ subject }}
+                    </h3>
+                    <div style="display: flex; gap: 2rem;">
+                        <div style="text-align: right;">
+                            <div
+                                style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 0.25rem;">
+                                Highest Score</div>
+                            <div style="font-size: 1rem; font-weight: 800; color: #3b82f6;">{{ stats.highest_score }}
+                                <span style="font-size: 0.8rem; color: #94a3b8; font-weight: 500;">/ {{
+                                    stats.total_questions }}</span>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div
+                                style="font-size: 0.65rem; color: #64748b; text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 0.25rem;">
+                                Total Attempts</div>
+                            <div style="font-size: 1rem; font-weight: 800; color: #1e293b;">{{ stats.total_attempts }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div style="padding: 0 1.5rem 1.5rem; overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: separate; border-spacing: 0 0.5rem;">
+                        <thead>
+                            <tr
+                                style="text-align: left; color: #94a3b8; font-size: 0.7rem; text-transform: uppercase; font-weight: 800; letter-spacing: 0.1em;">
+                                <th style="padding: 1rem; border-bottom: 1px solid #f1f5f9;">Date & Time</th>
+                                <th style="padding: 1rem; border-bottom: 1px solid #f1f5f9;">Score Obtained</th>
+                                <th style="padding: 1rem; border-bottom: 1px solid #f1f5f9;">Result Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in results if result.subject == subject %}
+                            <tr style="background: white; transition: all 0.2s;">
+                                <td style="padding: 1.25rem 1rem; font-size: 0.9rem; color: #475569; font-weight: 500;">
+                                    {{ result['timestamp'] | format_date }}</td>
+                                <td style="padding: 1.25rem 1rem; font-weight: 800; color: #3b82f6; font-size: 1rem;">{{
+                                    result['score'] }} <span
+                                        style="font-size: 0.85rem; color: #94a3b8; font-weight: 500;">/
+                                        {{
+                                        result['total_questions'] }}</span></td>
+                                <td style="padding: 1.25rem 1rem;">
+                                    <span
+                                        class="status-badge {{ 'status-pass' if result['pass_fail'] == 'Pass' else 'status-fail' }}"
+                                        style="font-size: 0.75rem; padding: 0.4rem 1rem; letter-spacing: 0.05em; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                        {{ result['pass_fail'] | upper }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="card"
+                style="text-align: center; padding: 4rem 2rem; color: #64748b; border: 2px dashed #e2e8f0; background: transparent; box-shadow: none; border-radius: 20px;">
+                <div style="font-size: 4rem; margin-bottom: 1.5rem; filter: grayscale(0.5);">📊</div>
+                <h3 style="color: #1e293b; margin-bottom: 0.5rem; font-weight: 800;">No History Available</h3>
+                <p style="font-weight: 500; color: #94a3b8;">Complete an exam to see your results and performance
+                    metrics here.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+</div>
+</div>
+
+<script>
+    function showSection(sectionId, element) {
+        // Hide all sections
+        document.querySelectorAll('.dashboard-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        // Show selected section
+        document.getElementById(sectionId + 'Section').classList.add('active');
+
+        // Update sidebar active state
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        element.classList.add('active');
+
+        // Update header title
+        const titles = {
+            'profile': 'My Profile',
+            'results': 'My Exam Results',
+            // 'exams': 'Available Exams'
+        };
+        document.getElementById('currentSectionTitle').textContent = titles[sectionId];
+    }
+
+    function filterHistory(subject) {
+        const cards = document.querySelectorAll('.history-card');
+        cards.forEach(card => {
+            if (subject === 'all' || card.getAttribute('data-subject') === subject) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    let currentSubject = '';
+    let verifyStream = null;
+
+    function startExam(subject) {
+        currentSubject = subject;
+        const modal = document.getElementById('verifyModal');
+        const video = document.getElementById('verifyVideo');
+
+        modal.classList.add('active');
+
+        // Start Webcam
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                verifyStream = stream;
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                console.error("Webcam error:", err);
+                showCustomAlert("Camera Error", "Could not access webcam. Please ensure permissions are granted.", "error");
+                closeVerifyModal();
+            });
+    }
+
+    function closeVerifyModal() {
+        const modal = document.getElementById('verifyModal');
+        modal.classList.remove('active');
+
+        if (verifyStream) {
+            verifyStream.getTracks().forEach(track => track.stop());
+            verifyStream = null;
+        }
+    }
+
+    async function captureAndVerify() {
+        const video = document.getElementById('verifyVideo');
+        const canvas = document.getElementById('verifyCanvas');
+        const btn = document.getElementById('verifyBtn');
+
+        btn.textContent = "Verifying...";
+        btn.disabled = true;
+
+        // Capture frame
+        canvas.width = 640;
+        canvas.height = 480;
+        canvas.getContext('2d').drawImage(video, 0, 0, 640, 480);
+        const dataURL = canvas.toDataURL('image/jpeg', 0.9);
+
+        try {
+            const response = await fetch('/verify_exam_face', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: dataURL })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                // Success! Redirect to test page
+                window.location.href = `/test_page?subject=${encodeURIComponent(currentSubject)}`;
+            } else {
+                showCustomAlert("Verification Failed", data.error || "Face mismatch. Please try again.", "error");
+                btn.textContent = "Verify & Start";
+                btn.disabled = false;
+            }
+        } catch (err) {
+            console.error("Verification error:", err);
+            showCustomAlert("Error", "An unexpected error occurred during verification.", "error");
+            btn.textContent = "Verify & Start";
+            btn.disabled = false;
+        }
+    }
+
+    // Initialize Performance Chart
+    document.addEventListener('DOMContentLoaded', function () {
+        // Prepare Data
+        const labels = [];
+        const data = [];
+
+        {% if subject_stats %}
+        {% for subject, stats in subject_stats.items() %}
+        labels.push('{{ subject }}');
+        data.push({{ stats.highest_score }});
+    {% endfor %}
+    {% endif %}
+
+    if (labels.length > 0) {
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Highest Score Achieved',
+                    data: data,
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)', // Blue
+                    borderColor: '#3b82f6',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    barThickness: 40,
+                    maxBarThickness: 50
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            font: {
+                                family: "'Inter', sans-serif",
+                                weight: 600
+                            },
+                            usePointStyle: true,
+                            boxWidth: 8
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                        titleFont: { family: "'Inter', sans-serif", size: 13 },
+                        bodyFont: { family: "'Inter', sans-serif", size: 13 },
+                        padding: 10,
+                        cornerRadius: 8,
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 5, // Assuming max score is 5
+                        grid: {
+                            color: '#f1f5f9',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: { family: "'Inter', sans-serif" },
+                            stepSize: 1
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: { family: "'Inter', sans-serif", weight: 500 }
+                        }
+                    }
+                },
+                animation: {
+                    duration: 1500,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+    } else {
+        // Show empty state if no data
+        const container = document.getElementById('performanceChart').parentElement;
+        container.innerHTML = `
+                <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8;">
+                    <span style="font-size: 2rem; margin-bottom: 0.5rem;">📊</span>
+                    <span style="font-weight: 500;">No exam data available yet</span>
+                </div>
+             `;
+    }
+    });
+</script>
+{% endblock %}
